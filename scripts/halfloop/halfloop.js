@@ -25318,8 +25318,8 @@ var args = Args.create("halfloop", "Loop your brains out (on live tv)", {
     default: 200_000
   }),
   crimbo_command: Args.string({
-    help: "how to invoke crimbo",
-    default: "crimbo"
+    help: "how to invoke loathers/crimbo, with its mode or labyrinth zone (e.g. crimbo poi=fxw, crimbo mode=meat). halfloop adds ascend on ascension days",
+    default: "crimbo mode=meat"
   }),
   class: Args.custom({
     help: "what class to run PHCCS as",
@@ -26140,8 +26140,52 @@ function nobarfTaskList(name) {
 function chronoFarm() {
   return nobarfTaskList("chrono");
 }
+var CRIMBO_PROPERTY = "_halfloopCrimbo";
+
+/**
+ * Crimbo 2026's script farms the Endless Hell Labyrinth. Its piles, meat, vein, towers and
+ * factoids modes stop once there's nothing left to do, even with turns to spare, so when a crimbo
+ * run spends no turns, stop calling it and let garbo use the rest of the day.
+ */
 function crimboFarm() {
-  return nobarfTaskList("crimbo");
+  var _nobarfTaskList = nobarfTaskList("crimbo"),
+    _nobarfTaskList2 = _slicedToArray(_nobarfTaskList, 3),
+    sausages = _nobarfTaskList2[0],
+    nobarfAscend = _nobarfTaskList2[1],
+    nobarf = _nobarfTaskList2[2];
+  return [sausages, nobarfAscend, nobarf, {
+    name: "crimbo",
+    ready: () => require$$0.canInteract(),
+    completed: () => tapped(willAscend()) || get$2(CRIMBO_PROPERTY, "") !== "",
+    do: () => {
+      var before = require$$0.myAdventures();
+      external.apply(void 0, ["crimbo"].concat(_toConsumableArray(willAscend() ? ["ascend"] : [])));
+      if (require$$0.myAdventures() > 0 && require$$0.myAdventures() >= before) {
+        require$$0.print("crimbo spent no turns, handing the rest of the day to garbo", "blue");
+        _set(CRIMBO_PROPERTY, "stalled");
+      }
+    }
+  }].concat(_toConsumableArray(garboFarm().map(task => _objectSpread2(_objectSpread2({}, task), {}, {
+    name: "crimbo leftovers ".concat(task.name),
+    ready: () => get$2(CRIMBO_PROPERTY, "") !== "" && task.ready()
+  }))));
+}
+
+/**
+ * Crimbo 2026's script throws unless it's given a mode, or a labyrinth zone with mode=adventure
+ * (its default). Catch that before the day starts instead of after ascending.
+ */
+function crimboCommandProblem() {
+  var words = args.crimbo_command.trim().split(/\s+/).slice(1);
+  var value = key => {
+    var _words$find;
+    return (_words$find = words.find(w => w.toLowerCase().startsWith("".concat(key, "=")))) === null || _words$find === void 0 ? void 0 : _words$find.slice(key.length + 1);
+  };
+  var crimboMode = value("mode") ?? "adventure";
+  if (crimboMode === "adventure" && !/^[a-z]{3}$/i.test(value("poi") ?? "")) {
+    return "crimbo_command (".concat(args.crimbo_command, ") needs a mode (factoids, towers, piles, meat, vein) ") + "or a three letter labyrinth zone, e.g. crimbo_command=\"crimbo poi=fxw\"";
+  }
+  return undefined;
 }
 function garboFarm() {
   return [{
@@ -26502,6 +26546,8 @@ function main() {
   statusUpdate("args2", runArgs.slice(4).join("\n"));
   runArgs.forEach(a => require$$0.print(a));
   if (args.args) return;
+  var crimboProblem = mode() === "crimbo" ? crimboCommandProblem() : undefined;
+  if (crimboProblem) throw crimboProblem;
   if (args.sleep) require$$0.wait(5);
   var startedAt = Date.now();
   clearInterrupt();
