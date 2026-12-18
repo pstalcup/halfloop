@@ -82,7 +82,7 @@ export const sea: PathDefinition = {
         completed: () => !canInteract() && inPath(path),
         do: (): void => {
           statusUpdate("loopseastart", "Jumping gash into the sea");
-          ascendInto(path, { moon: "platypus" });
+          ascendInto(path, { moon: "platypus", permSkills: true });
           // sebastian can get stuck on the intro noncombat, so clear it here
           visitUrl("main.php");
           while (handlingChoice()) runChoice(1);
