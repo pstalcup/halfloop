@@ -25923,7 +25923,8 @@ var sea = {
       do: () => {
         statusUpdate("loopseastart", "Jumping gash into the sea");
         ascendInto(path$2, {
-          moon: "platypus"
+          moon: "platypus",
+          permSkills: true
         });
         // sebastian can get stuck on the intro noncombat, so clear it here
         require$$0.visitUrl("main.php");
