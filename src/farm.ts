@@ -137,8 +137,56 @@ function chronoFarm(): Task[] {
   return nobarfTaskList("chrono");
 }
 
+export const CRIMBO_PROPERTY = "_halfloopCrimbo";
+
+/**
+ * Crimbo 2026's script farms the Endless Hell Labyrinth. Its piles, meat, vein, towers and
+ * factoids modes stop once there's nothing left to do, even with turns to spare, so when a crimbo
+ * run spends no turns, stop calling it and let garbo use the rest of the day.
+ */
 function crimboFarm(): Task[] {
-  return nobarfTaskList("crimbo");
+  const [sausages, nobarfAscend, nobarf] = nobarfTaskList("crimbo");
+  return [
+    sausages,
+    nobarfAscend,
+    nobarf,
+    {
+      name: "crimbo",
+      ready: () => canInteract(),
+      completed: () => tapped(willAscend()) || get(CRIMBO_PROPERTY, "") !== "",
+      do: (): void => {
+        const before = myAdventures();
+        external("crimbo", ...(willAscend() ? ["ascend"] : []));
+        if (myAdventures() > 0 && myAdventures() >= before) {
+          print("crimbo spent no turns, handing the rest of the day to garbo", "blue");
+          set(CRIMBO_PROPERTY, "stalled");
+        }
+      },
+    },
+    ...garboFarm().map((task) => ({
+      ...task,
+      name: `crimbo leftovers ${task.name}`,
+      ready: () => get(CRIMBO_PROPERTY, "") !== "" && task.ready(),
+    })),
+  ];
+}
+
+/**
+ * Crimbo 2026's script throws unless it's given a mode, or a labyrinth zone with mode=adventure
+ * (its default). Catch that before the day starts instead of after ascending.
+ */
+export function crimboCommandProblem(): string | undefined {
+  const words = args.crimbo_command.trim().split(/\s+/).slice(1);
+  const value = (key: string) =>
+    words.find((w) => w.toLowerCase().startsWith(`${key}=`))?.slice(key.length + 1);
+  const crimboMode = value("mode") ?? "adventure";
+  if (crimboMode === "adventure" && !/^[a-z]{3}$/i.test(value("poi") ?? "")) {
+    return (
+      `crimbo_command (${args.crimbo_command}) needs a mode (factoids, towers, piles, meat, vein) ` +
+      `or a three letter labyrinth zone, e.g. crimbo_command="crimbo poi=fxw"`
+    );
+  }
+  return undefined;
 }
 
 function garboFarm() {

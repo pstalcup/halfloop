@@ -3,7 +3,7 @@ import { cliExecute, print, totalTurnsPlayed, wait } from "kolmafia";
 import { Clan, get, sumNumbers } from "libram";
 
 import { diet } from "./diet";
-import { farm, pearloSummary } from "./farm";
+import { crimboCommandProblem, farm, pearloSummary } from "./farm";
 import { notify } from "./notify";
 import { autoscend, currentPath, PathDefinition, PathResults, paths } from "./paths";
 import { pvp } from "./pvp";
@@ -14,6 +14,7 @@ import {
   daily,
   fmt,
   halloween,
+  mode,
   rolloverFights,
   rolloverTurns,
   statusUpdate,
@@ -95,6 +96,9 @@ export function main(command = ""): void {
   runArgs.forEach((a) => print(a));
 
   if (args.args) return;
+
+  const crimboProblem = mode() === "crimbo" ? crimboCommandProblem() : undefined;
+  if (crimboProblem) throw crimboProblem;
 
   if (args.sleep) wait(5);
 

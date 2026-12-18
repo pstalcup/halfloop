@@ -94,8 +94,8 @@ export const args = Args.create("halfloop", "Loop your brains out (on live tv)",
     default: 200_000,
   }),
   crimbo_command: Args.string({
-    help: "how to invoke crimbo",
-    default: "crimbo",
+    help: "how to invoke loathers/crimbo, with its mode or labyrinth zone (e.g. crimbo poi=fxw, crimbo mode=meat). halfloop adds ascend on ascension days",
+    default: "crimbo mode=meat",
   }),
   class: Args.custom<Class>(
     {
